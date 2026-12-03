@@ -350,7 +350,7 @@ function renderAsk() {
   const list = seededShuffle(groups, api.uid + sid);
   $("app").innerHTML = `
     <span class="step">② 問う</span>
-    <p class="lead">「気になる」「どういうことだろう」と思うことばに、<b>？</b>を付けてください（クリック／タップ）。
+    <p class="lead">「気になる」「関心を抱いた」と思うことばに、<b>？</b>を付けてください（クリック／タップ）。
       <small>いくつでも。もう一度押すと取り消せます。良い・悪いではなく、ひっかかるかどうかで。</small></p>
     <div class="chips" id="chips">
       ${list.length ? list.map(g => `<button class="chip${g.key === mineKey ? " self" : ""}" data-key="${escapeHtml(g.key)}">${escapeHtml(g.text)}<span class="q">？</span></button>`).join("")
