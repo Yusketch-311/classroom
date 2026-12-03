@@ -56,7 +56,7 @@
 
   /* 添削表示 */
   mark.hl { background: #fff1a8; color: inherit; border-radius: 3px; padding: 0 1px; }
-  .fix del { color: var(--err); text-decoration: line-through; text-decoration-thickness: 2px; }
+  .fix del, .strike del { color: var(--err); text-decoration: line-through; text-decoration-thickness: 2px; }
   .fix ins { color: var(--ok); text-decoration: none; font-weight: 600; background: #e8f4ec; border-radius: 3px; padding: 0 3px; margin-left: 2px; }
 
   /* 拡大表示 */
@@ -79,6 +79,7 @@
   #tool input { font-family: var(--de); font-size: 16px; padding: 6px 8px; border: 1px solid #d3d0c7; border-radius: 6px; width: 220px; outline: none; }
   #tool input:focus { border-color: var(--accent); }
   #tool .b-hl { background: #fff1a8; border-color: #e6d36a; }
+  #tool .b-del { background: #fbeceb; border-color: #e3b1ac; color: var(--err); text-decoration: line-through; text-decoration-thickness: 2px; }
   #tool .b-fix { background: #e8f4ec; border-color: #a9d3b8; color: var(--ok); font-weight: 600; }
   #mkmenu { position: fixed; z-index: 40; display: none; background: #fff; border: 1px solid #d3d0c7; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.14); padding: 6px; }
   #mkmenu.show { display: block; }
@@ -127,7 +128,7 @@
   <div class="fbody">
     <div id="ftext" lang="de"></div>
     <textarea id="fcomment" placeholder="コメント（クリックして入力。学生の画面にも表示されます）"></textarea>
-    <p class="fhelp teacher-only" id="fhelp">語句をドラッグで選ぶと、マーカーや修正を付けられます。付けた印をクリックすると消せます。</p>
+    <p class="fhelp teacher-only" id="fhelp">語句をドラッグで選ぶと、修正・マーカー・削除（取り消し線のみ）を付けられます。付けた印をクリックすると消せます。</p>
   </div>
 </div>
 
@@ -135,6 +136,7 @@
   <input id="t-fix" lang="de" placeholder="直した表現（空欄ならマーカーのみ）">
   <button class="b-fix" id="t-dofix">修正</button>
   <button class="b-hl" id="t-dohl">マーカー</button>
+  <button class="b-del" id="t-dodel" title="取り消し線だけを付ける（不要な部分）">削除</button>
 </div>
 <div id="mkmenu"><button id="m-del">この印を消す</button></div>
 
@@ -253,7 +255,7 @@ function connectDemo(role) {
 // ===== 共通部分ここまで =====
 
 // ===== 添削の表示（学生用・スクリーン用で共通） =====
-// marks: { id: { s: 開始位置, e: 終了位置, t: "hl"（マーカー）| "fix"（修正）, fix: 修正後の語句 } }
+// marks: { id: { s: 開始位置, e: 終了位置, t: "hl"（マーカー）| "fix"（修正）| "del"（取り消し線のみ）, fix: 修正後の語句 } }
 function renderAnnotated(text, marks) {
   text = String(text || "");
   const list = Object.entries(marks || {}).map(([id, m]) => ({ id, ...m }))
@@ -266,6 +268,7 @@ function renderAnnotated(text, marks) {
     out += plain(pos, m.s);
     const orig = `<span data-o="${m.s}">${escapeHtml(text.slice(m.s, m.e))}</span>`;
     if (m.t === "fix") out += `<span class="mk fix" data-id="${escapeHtml(m.id)}"><del>${orig}</del><ins>${escapeHtml(m.fix || "")}</ins></span>`;
+    else if (m.t === "del") out += `<span class="mk strike" data-id="${escapeHtml(m.id)}"><del>${orig}</del></span>`;
     else out += `<mark class="mk hl" data-id="${escapeHtml(m.id)}">${orig}</mark>`;
     pos = m.e;
   }
@@ -464,6 +467,7 @@ async function addMark(type) {
 }
 $("t-dofix").onclick = () => addMark("fix");
 $("t-dohl").onclick = () => addMark("hl");
+$("t-dodel").onclick = () => addMark("del");
 $("t-fix").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) addMark("fix"); if (e.key === "Escape") hideTools(); });
 
 $("ftext").addEventListener("click", e => {
@@ -499,7 +503,10 @@ $("b-save").onclick = () => {
     const n = notes[t.uid] || {};
     const marks = Object.values(n.marks || {}).sort((a, b) => a.s - b.s);
     lines.push(`#${t.no}`, t.text);
-    for (const m of marks) lines.push(m.t === "fix" ? `  ・${t.text.slice(m.s, m.e)} → ${m.fix}` : `  ・［要検討］${t.text.slice(m.s, m.e)}`);
+    for (const m of marks) lines.push(
+      m.t === "fix" ? `  ・${t.text.slice(m.s, m.e)} → ${m.fix}`
+      : m.t === "del" ? `  ・［削除］${t.text.slice(m.s, m.e)}`
+      : `  ・［要検討］${t.text.slice(m.s, m.e)}`);
     if (n.comment) lines.push(`  コメント：${n.comment}`);
     lines.push("");
   }
